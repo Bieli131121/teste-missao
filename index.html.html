@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Convite — Vivi, seja madrinha da Ana Lua!</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Lato:wght@300;400;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #ff5050;
+      --red-dim: rgba(255,80,80,0.15);
+      --red-glow: rgba(255,80,80,0.4);
+      --bg: #080808;
+      --card: #0d0d0d;
+      --border: #222;
+      --text: #aaa;
+      --white: #f0f0f0;
+      --mono: 'Share Tech Mono', 'Courier New', monospace;
+      --display: 'Bebas Neue', sans-serif;
+      --body: 'Lato', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      font-family: var(--mono);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1rem 6rem;
+    }
+
+    /* ── Animações ── */
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes scanline { from { top:0; } to { top:100%; } }
+    @keyframes pulse    { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+    @keyframes glitch {
+      0%,100% { clip-path:inset(0 0 100% 0); transform:translate(0); }
+      10%      { clip-path:inset(30% 0 55% 0); transform:translate(-3px,1px); }
+      20%      { clip-path:inset(60% 0 20% 0); transform:translate(3px,-1px); }
+      30%      { clip-path:inset(80% 0 5%  0); transform:translate(-2px,0); }
+      40%      { clip-path:inset(0 0 100% 0); }
+    }
+    @keyframes typeIn {
+      from { max-width:0; border-right-color: var(--red); }
+      to   { max-width:600px; border-right-color:transparent; }
+    }
+    @keyframes borderFlash { 0%,100%{border-color:var(--border);} 50%{border-color:var(--red-glow);} }
+    @keyframes countUp { from { opacity:0; transform:scale(0.8); } to { opacity:1; transform:scale(1); } }
+    @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-4px);} 75%{transform:translateX(4px);} }
+    @keyframes lockOpen {
+      0%   { transform: rotate(-8deg) scale(0.9); opacity:0; }
+      60%  { transform: rotate(4deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1); opacity:1; }
+    }
+
+    .blink { animation: pulse 1.4s ease-in-out infinite; }
+
+    /* ── Card wrapper ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+      max-width: 480px;
+      width: 100%;
+    }
+
+    .scanline {
+      position: absolute; left:0; right:0; height:2px;
+      background: linear-gradient(90deg, transparent, rgba(255,80,80,0.18), transparent);
+      animation: scanline 5s linear infinite;
+      pointer-events: none; z-index:1;
+    }
+    .grid-bg {
+      position: absolute; inset:0;
+      background-image:
+        linear-gradient(rgba(255,80,80,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,80,80,0.035) 1px, transparent 1px);
+      background-size: 30px 30px;
+      pointer-events:none;
+    }
+
+    /* ── Seções com reveal ── */
+    .section {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .section.visible { opacity:1; transform:translateY(0); }
+
+    /* ── HUD header ── */
+    .hud-header {
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+    }
+    .hud-header span { font-size:10px; letter-spacing:0.2em; color:var(--red); }
+
+    /* ── Classificado ── */
+    .classified {
+      text-align:center; margin-bottom:2rem; padding:1.2rem;
+      border: 1px solid var(--border); border-radius:8px;
+      background:#0a0a0a;
+      animation: borderFlash 3s ease infinite;
+    }
+    .classified .stamp {
+      font-family: var(--display);
+      font-size:48px; color:var(--red);
+      letter-spacing:0.1em; opacity:0.18;
+      transform:rotate(-6deg); display:block;
+      margin-bottom:-12px;
+    }
+    .classified .label-small {
+      font-size:10px; color:#444; letter-spacing:0.25em;
+    }
+
+    /* ── Barra de carregamento / intro ── */
+    #loading-screen {
+      position:fixed; inset:0; background:var(--bg);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      z-index:999; transition: opacity 0.8s ease;
+    }
+    #loading-screen.hide { opacity:0; pointer-events:none; }
+    .loading-text { font-size:11px; color:var(--red); letter-spacing:0.3em; margin-bottom:1.5rem; }
+    .loading-bar-track { width:220px; height:2px; background:#1a1a1a; border-radius:2px; overflow:hidden; }
+    .loading-bar-fill  { height:100%; width:0%; background:var(--red); transition:width 0.05s linear; }
+    .loading-code { font-size:9px; color:#333; margin-top:1rem; letter-spacing:0.1em; min-height:14px; }
+
+    /* ── Ícones ── */
+    .icons { display:flex; justify-content:center; gap:1.5rem; margin-bottom:1.75rem; }
+    .icons div { text-align:center; cursor:default; }
+    .icons div:hover svg { filter: drop-shadow(0 0 6px var(--red-glow)); transform:scale(1.12); }
+    .icons svg { transition: filter 0.3s, transform 0.3s; }
+    .icons p { font-size:9px; color:#555; margin:4px 0 0; letter-spacing:0.1em; }
+
+    /* ── Destinatária ── */
+    .destinataria { text-align:center; margin-bottom:1.25rem; }
+    .destinataria p { font-size:10px; letter-spacing:0.3em; color:#555; margin-bottom:0.4rem; }
+    .destinataria h2 {
+      font-family: var(--display);
+      font-size:56px; color:var(--red);
+      letter-spacing:0.12em; line-height:1;
+      text-shadow: 0 0 40px rgba(255,80,80,0.3);
+    }
+
+    /* ── Glitch clone ── */
+    .glitch-wrap { position:relative; display:inline-block; }
+    .glitch-wrap::after {
+      content: attr(data-text);
+      font-family: var(--display);
+      font-size:56px; letter-spacing:0.12em; line-height:1;
+      color: var(--red); position:absolute; left:0; top:0;
+      animation: glitch 4s ease-in-out infinite;
+      opacity:0.5; pointer-events:none;
+    }
+
+    /* ── Título protocolo ── */
+    .titulo { text-align:center; margin-bottom:1.5rem; }
+    .titulo p { font-size:10px; letter-spacing:0.3em; color:#555; margin-bottom:0.4rem; }
+    .titulo h1 {
+      font-family: var(--display);
+      font-size:30px; color:var(--white); letter-spacing:0.06em;
+    }
+
+    /* ── Contador / dados da missão ── */
+    .dados-grid {
+      display:grid; grid-template-columns:1fr 1fr 1fr;
+      gap:8px; margin-bottom:1.5rem;
+    }
+    .dado {
+      border:1px solid var(--border); border-radius:6px;
+      padding:0.6rem; text-align:center; background:#0a0a0a;
+    }
+    .dado .val {
+      font-family: var(--display);
+      font-size:26px; color:var(--red); display:block; line-height:1;
+    }
+    .dado .key { font-size:8px; color:#444; letter-spacing:0.15em; margin-top:3px; display:block; }
+
+    /* ── Linha do tempo ── */
+    .timeline { margin-bottom:1.75rem; }
+    .timeline-title { font-size:10px; color:var(--red); letter-spacing:0.2em; margin-bottom:1rem; }
+    .tl-item {
+      display:flex; align-items:flex-start; gap:12px;
+      margin-bottom:1rem; opacity:0; transform:translateX(-16px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .tl-item.vis { opacity:1; transform:translateX(0); }
+    .tl-dot {
+      width:10px; height:10px; border-radius:50%;
+      background:var(--red); flex-shrink:0; margin-top:3px;
+      box-shadow:0 0 8px var(--red-glow);
+    }
+    .tl-text { font-size:12px; color:var(--text); font-family:var(--body); line-height:1.7; }
+    .tl-text strong { color:var(--white); font-weight:700; }
+    .tl-connector { width:1px; height:14px; background:var(--border); margin-left:4px; }
+
+    /* ── Mensagem ── */
+    .mensagem-box {
+      border:1px solid var(--border); border-radius:8px;
+      padding:1.4rem 1.6rem; margin-bottom:1.5rem;
+      background:#0f0f0f; position:relative;
+    }
+    .mensagem-box .label {
+      position:absolute; top:-10px; left:16px;
+      background:#0f0f0f; padding:0 8px;
+      font-size:10px; color:var(--red); letter-spacing:0.15em;
+    }
+    .mensagem-box p {
+      font-size:13px; color:var(--text);
+      line-height:2; font-family:var(--body);
+    }
+    .mensagem-box .destaque { color:var(--white); font-weight:700; }
+
+    /* ── Traço de senha / desbloqueio ── */
+    #unlock-section { margin-bottom:1.75rem; }
+    .unlock-prompt {
+      font-size:10px; color:#555; letter-spacing:0.2em; margin-bottom:0.5rem;
+    }
+    .code-input-row { display:flex; gap:8px; align-items:center; }
+    .code-input {
+      background:transparent; border:1px solid var(--border);
+      color:var(--red); font-family:var(--mono); font-size:14px;
+      padding:0.5rem 0.75rem; border-radius:6px; flex:1;
+      outline:none; letter-spacing:0.3em; text-transform:uppercase;
+    }
+    .code-input:focus { border-color:var(--red); box-shadow:0 0 8px var(--red-dim); }
+    .code-btn {
+      background:var(--red); color:#fff; border:none;
+      border-radius:6px; padding:0.5rem 1rem;
+      font-family:var(--mono); font-size:11px; cursor:pointer;
+      letter-spacing:0.1em;
+    }
+    .code-btn:hover { background:#e03c3c; }
+    .code-hint { font-size:9px; color:#333; margin-top:6px; letter-spacing:0.1em; }
+    .code-error { font-size:10px; color:#ff5050; margin-top:6px; display:none; letter-spacing:0.1em; }
+
+    #secret-reveal {
+      display:none; margin-top:1rem;
+      border:1px solid #2a2a2a; border-radius:8px;
+      padding:1rem 1.25rem; background:#0a0a0a;
+      animation: lockOpen 0.5s ease both;
+    }
+    #secret-reveal p {
+      font-size:13px; color:var(--text);
+      font-family:var(--body); line-height:1.9;
+    }
+    #secret-reveal .destaque { color:var(--white); font-weight:700; }
+
+    /* ── Missão box ── */
+    .missao { text-align:center; margin-bottom:1.5rem; }
+    .missao-inner {
+      display:inline-block; border:2px solid var(--red);
+      border-radius:8px; padding:0.8rem 2.5rem; position:relative;
+      box-shadow: 0 0 20px rgba(255,80,80,0.1);
+    }
+    .missao-inner p:first-child { font-size:10px; letter-spacing:0.2em; color:var(--red); margin-bottom:4px; }
+    .missao-inner .nome-filha {
+      font-family:var(--display); font-size:26px; color:var(--white); letter-spacing:0.06em;
+    }
+    .missao-inner .funcao {
+      font-family:var(--display); font-size:24px; color:var(--red);
+      margin-top:4px; letter-spacing:0.15em;
+    }
+    .corner { position:absolute; width:8px; height:8px; }
+    .corner.tl { top:-1px; left:-1px;  border-top:2px solid var(--red); border-left:2px solid var(--red); border-radius:2px 0 0 0; }
+    .corner.tr { top:-1px; right:-1px; border-top:2px solid var(--red); border-right:2px solid var(--red); border-radius:0 2px 0 0; }
+    .corner.bl { bottom:-1px; left:-1px;  border-bottom:2px solid var(--red); border-left:2px solid var(--red); border-radius:0 0 0 2px; }
+    .corner.br { bottom:-1px; right:-1px; border-bottom:2px solid var(--red); border-right:2px solid var(--red); border-radius:0 0 2px 0; }
+
+    /* ── Botões CTA ── */
+    .ctas { display:flex; gap:8px; margin-bottom:1.25rem; }
+    .btn-primary, .btn-secondary {
+      flex:1; border-radius:6px; padding:0.85rem;
+      font-size:12px; font-weight:600; cursor:pointer;
+      letter-spacing:0.07em; font-family:var(--mono);
+      transition: all 0.2s;
+    }
+    .btn-primary { background:var(--red); color:#fff; border:none; }
+    .btn-primary:hover { background:#e03c3c; box-shadow:0 0 16px var(--red-glow); transform:translateY(-1px); }
+    .btn-secondary { background:transparent; color:var(--red); border:1px solid var(--red); }
+    .btn-secondary:hover { background:rgba(255,80,80,0.08); transform:translateY(-1px); }
+
+    .rodape { text-align:center; font-size:10px; color:#2a2a2a; letter-spacing:0.15em; }
+
+    /* ── Divisores ── */
+    .divider {
+      display:flex; align-items:center; gap:8px; margin:1.5rem 0;
+    }
+    .divider span { font-size:9px; color:#333; letter-spacing:0.2em; white-space:nowrap; }
+    .divider::before, .divider::after {
+      content:''; flex:1; height:1px; background:var(--border);
+    }
+
+    /* ── Pergunta final ── */
+    .pergunta {
+      text-align:center; margin-bottom:1.75rem;
+      padding:1.2rem; border:1px solid var(--border); border-radius:8px;
+      background:#0a0a0a;
+    }
+    .pergunta p {
+      font-size:15px; color:var(--white);
+      font-family:var(--body); font-weight:300; line-height:1.8;
+    }
+    .pergunta strong { color:var(--red); }
+
+    /* ── Modais ── */
+    .modal-overlay {
+      display:none; position:fixed; inset:0;
+      background:rgba(0,0,0,0.88);
+      align-items:center; justify-content:center; z-index:100;
+    }
+    .modal-overlay.active { display:flex; }
+    .modal {
+      background:#0d0d0d; border:1px solid var(--red);
+      border-radius:12px; padding:2rem; max-width:340px; width:90%;
+      text-align:center; animation:fadeUp 0.4s ease both;
+    }
+    .modal .emoji { font-size:40px; display:block; margin-bottom:0.75rem; }
+    .modal h3 {
+      font-family:var(--display); font-size:28px; color:var(--red);
+      margin-bottom:0.75rem; letter-spacing:0.08em;
+    }
+    .modal p  { font-size:13px; color:var(--text); line-height:1.9; font-family:var(--body); margin-bottom:1.25rem; }
+    .modal button {
+      background:var(--red); color:#fff; border:none;
+      border-radius:6px; padding:0.6rem 1.5rem;
+      font-size:13px; cursor:pointer; font-family:var(--mono);
+    }
+    .modal button:hover { background:#e03c3c; }
+
+    /* confetti dots */
+    .confetti-container {
+      position:fixed; inset:0; pointer-events:none; z-index:200; overflow:hidden;
+    }
+    .dot {
+      position:absolute; width:6px; height:6px; border-radius:50%;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      from { transform: translateY(-20px) rotate(0deg); opacity:1; }
+      to   { transform: translateY(110vh) rotate(720deg); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loading-screen">
+  <div class="loading-text blink">CARREGANDO MISSÃO ESPECIAL...</div>
+  <div class="loading-bar-track"><div class="loading-bar-fill" id="bar"></div></div>
+  <div class="loading-code" id="load-code"></div>
+</div>
+
+<div id="confetti-container" class="confetti-container"></div>
+
+<div class="card">
+  <div class="scanline"></div>
+  <div class="grid-bg"></div>
+
+  <!-- Header -->
+  <div class="hud-header section" id="s0">
+    <span>MISSÃO ESPECIAL // NÍVEL MÁXIMO</span>
+    <span class="blink">● REC</span>
+  </div>
+
+  <!-- Classificado -->
+  <div class="classified section" id="s1">
+    <span class="stamp">CONFIDENCIAL</span>
+    <span class="label-small">ACESSO RESTRITO — APENAS PARA: VIVI</span>
+  </div>
+
+  <!-- Ícones -->
+  <div class="icons section" id="s2">
+    <div title="Skate">
+      <svg width="38" height="38" viewBox="0 0 36 36" fill="none">
+        <rect x="4" y="14" width="28" height="7" rx="3" fill="#ff5050"/>
+        <circle cx="10" cy="23" r="3" fill="#ccc"/>
+        <circle cx="26" cy="23" r="3" fill="#ccc"/>
+        <rect x="8" y="11" width="20" height="3" rx="1.5" fill="#ff8080"/>
+      </svg>
+      <p>SKATE</p>
+    </div>
+    <div title="Jiu-Jitsu">
+      <svg width="38" height="38" viewBox="0 0 36 36" fill="none">
+        <polygon points="18,4 28,10 28,26 18,32 8,26 8,10" fill="none" stroke="#ff5050" stroke-width="1.5"/>
+        <line x1="18" y1="4" x2="18" y2="32" stroke="#ff5050" stroke-width="1.5"/>
+        <line x1="8" y1="18" x2="28" y2="18" stroke="#ff5050" stroke-width="1"/>
+      </svg>
+      <p>JIU-JITSU</p>
+    </div>
+    <div title="Anime">
+      <svg width="38" height="38" viewBox="0 0 36 36" fill="none">
+        <ellipse cx="18" cy="18" rx="14" ry="8" fill="none" stroke="#ff5050" stroke-width="1.5"/>
+        <circle cx="18" cy="18" r="5" fill="#ff5050"/>
+        <circle cx="20" cy="16" r="1.5" fill="#fff"/>
+        <line x1="4" y1="18" x2="8" y2="14" stroke="#ff5050" stroke-width="1"/>
+        <line x1="32" y1="18" x2="28" y2="14" stroke="#ff5050" stroke-width="1"/>
+      </svg>
+      <p>ANIME</p>
+    </div>
+  </div>
+
+  <!-- Destinatária -->
+  <div class="destinataria section" id="s3">
+    <p>[ DESTINATÁRIA ]</p>
+    <h2><span class="glitch-wrap" data-text="VIVI">VIVI</span></h2>
+  </div>
+
+  <!-- Dados da missão -->
+  <div class="dados-grid section" id="s4">
+    <div class="dado">
+      <span class="val" data-target="1">0</span>
+      <span class="key">MISSÃO</span>
+    </div>
+    <div class="dado">
+      <span class="val" data-target="∞">∞</span>
+      <span class="key">AMOR</span>
+    </div>
+    <div class="dado">
+      <span class="val" data-target="1">0</span>
+      <span class="key">ESCOLHIDA</span>
+    </div>
+  </div>
+
+  <div class="divider section" id="s5"><span>BRIEFING DA MISSÃO</span></div>
+
+  <!-- Timeline -->
+  <div class="timeline section" id="s6">
+    <div class="timeline-title">// REGISTROS</div>
+
+    <div class="tl-item" id="tl0">
+      <div>
+        <div class="tl-dot"></div>
+        <div class="tl-connector"></div>
+      </div>
+      <div class="tl-text">
+        Você cai no skate, levanta, tenta de novo. <strong>Sem drama, sem desculpas.</strong> Esse é o tipo de coragem que eu quero que a Ana Lua aprenda.
+      </div>
+    </div>
+
+    <div class="tl-item" id="tl1">
+      <div>
+        <div class="tl-dot"></div>
+        <div class="tl-connector"></div>
+      </div>
+      <div class="tl-text">
+        No jiu-jitsu você sabe: a força não vem de empurrar — vem de <strong>saber o momento certo</strong>. Isso é sabedoria de vida.
+      </div>
+    </div>
+
+    <div class="tl-item" id="tl2">
+      <div>
+        <div class="tl-dot"></div>
+        <div class="tl-connector"></div>
+      </div>
+      <div class="tl-text">
+        Você vive cada anime como se fosse <strong>a protagonista da própria história</strong>. Porque é. E vai ensinar isso a ela também.
+      </div>
+    </div>
+
+    <div class="tl-item" id="tl3">
+      <div>
+        <div class="tl-dot"></div>
+      </div>
+      <div class="tl-text">
+        E além de tudo isso, Vivi — você é <strong>família</strong>. Mais do que prima, você é a pessoa que eu escolho.
+      </div>
+    </div>
+  </div>
+
+  <div class="divider section" id="s7"><span>MENSAGEM PESSOAL</span></div>
+
+  <!-- Mensagem -->
+  <div class="mensagem-box section" id="s8">
+    <span class="label">DETALHE DA MISSÃO</span>
+    <p>
+      A vida da <span class="destaque">Ana Lua</span> vai ter momentos difíceis. Vai ter dias que ela vai precisar de alguém que não seja só a mãe — alguém que <span class="destaque">entenda ela de um jeito diferente</span>.<br><br>
+      Alguém que esteja lá com conselhos que vêm da experiência, não do medo. Que mostre que dá pra ser forte <span class="destaque">e</span> sensível. Que dá pra cair e levantar.<br><br>
+      Eu precisava de alguém assim. <span class="destaque">Eu precisava de você.</span>
+    </p>
+  </div>
+
+  <!-- Seção de desbloqueio / código secreto -->
+  <div class="section" id="s9">
+    <div id="unlock-section">
+      <div class="unlock-prompt">// ACESSO AO ARQUIVO SECRETO — INSIRA O CÓDIGO:</div>
+      <div class="code-input-row">
+        <input class="code-input" id="code-field" type="text" maxlength="8" placeholder="_ _ _ _ _ _ _ _" autocomplete="off"/>
+        <button class="code-btn" onclick="checkCode()">ENVIAR</button>
+      </div>
+      <div class="code-hint">DICA: é o nome da bebê, em maiúsculas 🌙</div>
+      <div class="code-error" id="code-error">⚠ CÓDIGO INCORRETO — TENTE NOVAMENTE</div>
+    </div>
+
+    <div id="secret-reveal">
+      <p>
+        <span class="destaque">🔓 ARQUIVO DESBLOQUEADO.</span><br><br>
+        Aqui está o segredo que eu não consegui dizer pessoalmente sem chorar:<br><br>
+        Quando a <span class="destaque">Ana Lua</span> nascer e você estiver lá, segurando ela — eu já vou saber que ela está em boas mãos.<br><br>
+        Obrigada por existir, Vivi. <span class="destaque">♡</span>
+      </p>
+    </div>
+  </div>
+
+  <div class="divider section" id="s10"><span>DESIGNAÇÃO OFICIAL</span></div>
+
+  <!-- Missão box -->
+  <div class="missao section" id="s11">
+    <div class="missao-inner">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <p>Função designada para</p>
+      <p class="nome-filha">ANA LUA</p>
+      <p class="funcao">MADRINHA</p>
+    </div>
+  </div>
+
+  <!-- Pergunta final -->
+  <div class="pergunta section" id="s12">
+    <p>
+      Então, Vivi…<br>
+      <strong>você aceita essa missão?</strong>
+    </p>
+  </div>
+
+  <!-- Botões -->
+  <div class="ctas section" id="s13">
+    <button class="btn-primary" onclick="handleSim()">ACEITO A MISSÃO ✓</button>
+    <button class="btn-secondary" onclick="document.getElementById('modal-amor').classList.add('active')">COM AMOR ♡</button>
+  </div>
+
+  <p class="rodape section" id="s14">— COM MUITO AMOR — ANA LUA ESPERA POR VOCÊ 🌙 —</p>
+</div>
+
+<!-- Modal aceite -->
+<div class="modal-overlay" id="modal-sim">
+  <div class="modal">
+    <span class="emoji">🎉</span>
+    <h3>MISSÃO ACEITA!</h3>
+    <p>Bem-vinda à vida da <strong>Ana Lua</strong>, madrinha Vivi!<br>Ela já vai amar você demais. 🌙</p>
+    <button onclick="document.getElementById('modal-sim').classList.remove('active')">FECHAR</button>
+  </div>
+</div>
+
+<!-- Modal amor -->
+<div class="modal-overlay" id="modal-amor">
+  <div class="modal">
+    <span class="emoji">♡</span>
+    <h3>COM AMOR</h3>
+    <p>Escolhi você porque você é mais que prima — é a pessoa que eu quero ao lado da minha filha em <strong>cada momento que importa</strong>.<br><br>Com muito amor. 🌙</p>
+    <button onclick="document.getElementById('modal-amor').classList.remove('active')">FECHAR</button>
+  </div>
+</div>
+
+<script>
+  /* ─── Loading screen ─── */
+  const codes = [
+    'INICIALIZANDO PROTOCOLO...',
+    'VERIFICANDO IDENTIDADE...',
+    'CARREGANDO ARQUIVOS SECRETOS...',
+    'PREPARANDO MISSÃO ESPECIAL...',
+    'ACESSO CONCEDIDO ✓',
+  ];
+  const bar = document.getElementById('bar');
+  const loadCode = document.getElementById('load-code');
+  const screen = document.getElementById('loading-screen');
+  let pct = 0;
+  let codeIdx = 0;
+
+  const loadInterval = setInterval(() => {
+    pct += 1.2;
+    bar.style.width = Math.min(pct, 100) + '%';
+    if (pct % 20 < 1.5 && codeIdx < codes.length) {
+      loadCode.textContent = codes[codeIdx++];
+    }
+    if (pct >= 100) {
+      clearInterval(loadInterval);
+      setTimeout(() => {
+        screen.classList.add('hide');
+        setTimeout(revealSections, 200);
+      }, 400);
+    }
+  }, 30);
+
+  /* ─── Reveal sections ─── */
+  function revealSections() {
+    const sections = document.querySelectorAll('.section');
+    sections.forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), i * 180);
+    });
+    // timeline items staggered
+    const tls = document.querySelectorAll('.tl-item');
+    tls.forEach((el, i) => {
+      setTimeout(() => el.classList.add('vis'), 1200 + i * 300);
+    });
+    // count up
+    setTimeout(animateCounters, 800);
+  }
+
+  /* ─── Counters ─── */
+  function animateCounters() {
+    document.querySelectorAll('.val[data-target]').forEach(el => {
+      const target = el.getAttribute('data-target');
+      if (target === '∞') return;
+      let v = 0;
+      const end = parseInt(target);
+      const step = setInterval(() => {
+        v++;
+        el.textContent = v;
+        if (v >= end) clearInterval(step);
+      }, 120);
+    });
+  }
+
+  /* ─── Código secreto ─── */
+  function checkCode() {
+    const val = document.getElementById('code-field').value.trim().toUpperCase();
+    const err = document.getElementById('code-error');
+    if (val === 'ANA LUA' || val === 'ANALUA') {
+      err.style.display = 'none';
+      document.getElementById('secret-reveal').style.display = 'block';
+      document.getElementById('unlock-section').style.display = 'none';
+    } else {
+      err.style.display = 'block';
+      document.getElementById('code-field').style.animation = 'shake 0.4s ease';
+      setTimeout(() => document.getElementById('code-field').style.animation = '', 400);
+    }
+  }
+  document.getElementById('code-field').addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkCode();
+  });
+
+  /* ─── Confetti ─── */
+  function launchConfetti() {
+    const container = document.getElementById('confetti-container');
+    const colors = ['#ff5050','#ff8080','#fff','#ffaa00','#ff3399'];
+    for (let i = 0; i < 60; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.left = Math.random() * 100 + 'vw';
+      dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+      dot.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+      dot.style.animationDelay = (Math.random() * 0.8) + 's';
+      container.appendChild(dot);
+      setTimeout(() => dot.remove(), 4000);
+    }
+  }
+
+  function handleSim() {
+    document.getElementById('modal-sim').classList.add('active');
+    launchConfetti();
+  }
+
+  /* Fechar modal clicando fora */
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('active'); });
+  });
+</script>
+</body>
+</html>
